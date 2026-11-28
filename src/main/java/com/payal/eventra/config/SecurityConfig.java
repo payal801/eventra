@@ -2,6 +2,7 @@ package com.payal.eventra.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -48,8 +49,23 @@ public class SecurityConfig {
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(auth -> auth
+                        // open to everyone
+                        .requestMatchers("/health", "/error").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/venues/**", "/api/events/**", "/api/shows/**").permitAll()
+
+                        // any logged-in user
                         .requestMatchers("/api/auth/me").authenticated()
-                        .anyRequest().permitAll())
+
+                        // admin only: managing venues
+                        .requestMatchers("/api/venues/**").hasRole("ADMIN")
+
+                        // organizers and admins: managing events and shows
+                        .requestMatchers("/api/events/**").hasAnyRole("ORGANIZER", "ADMIN")
+                        .requestMatchers("/api/shows/**").hasAnyRole("ORGANIZER", "ADMIN")
+
+                        // everything else needs a login
+                        .anyRequest().authenticated())
                 .addFilterBefore(new JwtAuthenticationFilter(jwtService),
                         UsernamePasswordAuthenticationFilter.class);
 

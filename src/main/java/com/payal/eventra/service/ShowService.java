@@ -15,12 +15,14 @@ import com.payal.eventra.entity.ShowSeat;
 import com.payal.eventra.entity.Venue;
 import com.payal.eventra.enums.SeatStatus;
 import com.payal.eventra.exception.ConflictException;
+import com.payal.eventra.exception.ForbiddenException;
 import com.payal.eventra.exception.ResourceNotFoundException;
 import com.payal.eventra.repository.BookingRepository;
 import com.payal.eventra.repository.EventRepository;
 import com.payal.eventra.repository.ShowRepository;
 import com.payal.eventra.repository.ShowSeatRepository;
 import com.payal.eventra.repository.VenueRepository;
+import com.payal.eventra.security.AuthenticatedUser;
 
 import lombok.RequiredArgsConstructor;
 
@@ -36,15 +38,17 @@ public class ShowService {
     private final BookingRepository bookingRepository;
 
     @Transactional
-    public ShowResponse create(ShowRequest request) {
+    public ShowResponse create(ShowRequest request, AuthenticatedUser principal) {
         Event event = eventRepository.findById(request.getEventId())
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Event not found with id " + request.getEventId()));
 
+        checkCanManage(event, principal);
+
         Venue venue = venueRepository.findById(request.getVenueId())
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Venue not found with id " + request.getVenueId()));
-        
+
         if (showRepository.existsByVenueIdAndStartTime(venue.getId(), request.getStartTime())) {
             throw new ConflictException("This venue already has a show at that time");
         }
@@ -77,9 +81,10 @@ public class ShowService {
     }
 
     @Transactional
-    public ShowResponse update(Long id, ShowUpdateRequest request) {
+    public ShowResponse update(Long id, ShowUpdateRequest request, AuthenticatedUser principal) {
         Show show = findOrThrow(id);
-        
+        checkCanManage(show.getEvent(), principal);
+
         if (showRepository.existsByVenueIdAndStartTimeAndIdNot(
                 show.getVenue().getId(), request.getStartTime(), id)) {
             throw new ConflictException("This venue already has a show at that time");
@@ -96,8 +101,9 @@ public class ShowService {
     }
 
     @Transactional
-    public void delete(Long id) {
+    public void delete(Long id, AuthenticatedUser principal) {
         Show show = findOrThrow(id);
+        checkCanManage(show.getEvent(), principal);
 
         if (bookingRepository.existsByShowId(id)) {
             throw new ConflictException("Cannot delete a show that already has bookings");
@@ -105,6 +111,12 @@ public class ShowService {
 
         showSeatRepository.deleteByShowId(id);
         showRepository.delete(show);
+    }
+
+    private void checkCanManage(Event event, AuthenticatedUser principal) {
+        if (!principal.canManage(event.getOrganizer().getId())) {
+            throw new ForbiddenException("You can only manage shows of your own events");
+        }
     }
 
     private void generateSeats(Show show, Venue venue) {

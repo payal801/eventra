@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.payal.eventra.dto.ShowRequest;
 import com.payal.eventra.dto.ShowResponse;
 import com.payal.eventra.dto.ShowUpdateRequest;
+import com.payal.eventra.security.AuthenticatedUser;
 import com.payal.eventra.service.ShowService;
 
 import jakarta.validation.Valid;
@@ -30,8 +32,9 @@ public class ShowController {
     private final ShowService showService;
 
     @PostMapping
-    public ResponseEntity<ShowResponse> create(@Valid @RequestBody ShowRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(showService.create(request));
+    public ResponseEntity<ShowResponse> create(@Valid @RequestBody ShowRequest request,
+                                               @AuthenticationPrincipal AuthenticatedUser principal) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(showService.create(request, principal));
     }
 
     @GetMapping
@@ -47,13 +50,15 @@ public class ShowController {
 
     @PutMapping("/{id}")
     public ResponseEntity<ShowResponse> update(@PathVariable Long id,
-                                               @Valid @RequestBody ShowUpdateRequest request) {
-        return ResponseEntity.ok(showService.update(id, request));
+                                               @Valid @RequestBody ShowUpdateRequest request,
+                                               @AuthenticationPrincipal AuthenticatedUser principal) {
+        return ResponseEntity.ok(showService.update(id, request, principal));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        showService.delete(id);
+    public ResponseEntity<Void> delete(@PathVariable Long id,
+                                       @AuthenticationPrincipal AuthenticatedUser principal) {
+        showService.delete(id, principal);
         return ResponseEntity.noContent().build();
     }
 }

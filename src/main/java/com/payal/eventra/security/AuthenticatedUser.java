@@ -12,4 +12,12 @@ public class AuthenticatedUser {
     private Long id;
     private String email;
     private Role role;
+
+    public boolean isAdmin() {
+        return role == Role.ADMIN;
+    }
+
+    public boolean canManage(Long ownerId) {
+        return isAdmin() || id.equals(ownerId);
+    }
 }
