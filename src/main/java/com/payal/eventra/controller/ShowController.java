@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.payal.eventra.dto.SeatMapResponse;
 import com.payal.eventra.dto.ShowRequest;
 import com.payal.eventra.dto.ShowResponse;
 import com.payal.eventra.dto.ShowUpdateRequest;
@@ -46,6 +47,11 @@ public class ShowController {
     @GetMapping("/{id}")
     public ResponseEntity<ShowResponse> getById(@PathVariable Long id) {
         return ResponseEntity.ok(showService.getById(id));
+    }
+
+    @GetMapping("/{id}/seats")
+    public ResponseEntity<SeatMapResponse> seats(@PathVariable Long id) {
+        return ResponseEntity.ok(showService.getSeatMap(id));
     }
 
     @PutMapping("/{id}")

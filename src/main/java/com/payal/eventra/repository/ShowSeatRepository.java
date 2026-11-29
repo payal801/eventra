@@ -8,11 +8,14 @@ import com.payal.eventra.entity.ShowSeat;
 import com.payal.eventra.enums.SeatStatus;
 
 public interface ShowSeatRepository extends JpaRepository<ShowSeat, Long> {
-	 List<ShowSeat> findByShowId(Long showId);
 
-	    long countByShowId(Long showId);
+    List<ShowSeat> findByShowId(Long showId);
 
-	    long countByShowIdAndStatus(Long showId, SeatStatus status);
+    List<ShowSeat> findByShowIdOrderByIdAsc(Long showId);
 
-	    void deleteByShowId(Long showId);
+    long countByShowId(Long showId);
+
+    long countByShowIdAndStatus(Long showId, SeatStatus status);
+
+    void deleteByShowId(Long showId);
 }
